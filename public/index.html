@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>NoteAPI - Smart Notes</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <!-- Login Section -->
+        <section id="loginSection" class="auth-card">
+
+            <h1>NoteAPI</h1>
+            <p class="subtitle">Your personal notes manager</p>
+
+            <h2>Welcome Back</h2>
+
+            <form id="loginForm">
+
+                <input
+                    type="email"
+                    id="loginEmail"
+                    placeholder="Email address"
+                    required
+                >
+
+                <input
+                    type="password"
+                    id="loginPassword"
+                    placeholder="Password"
+                    required
+                >
+
+                <button type="submit">Login</button>
+
+            </form>
+
+            <p id="loginMessage"></p>
+
+            <p class="switch">
+                Don't have an account?
+                <a href="#" id="showSignup">Sign Up</a>
+            </p>
+
+        </section>
+
+
+        <!-- Signup Section -->
+        <section id="signupSection" class="auth-card hidden">
+
+            <h1>NoteAPI</h1>
+            <p class="subtitle">Create your account</p>
+
+            <h2>Sign Up</h2>
+
+            <form id="signupForm">
+
+                <input
+                    type="text"
+                    id="signupName"
+                    placeholder="Full name"
+                    required
+                >
+
+                <input
+                    type="email"
+                    id="signupEmail"
+                    placeholder="Email address"
+                    required
+                >
+
+                <input
+                    type="password"
+                    id="signupPassword"
+                    placeholder="Password (minimum 6 characters)"
+                    required
+                >
+
+                <button type="submit">Create Account</button>
+
+            </form>
+
+            <p id="signupMessage"></p>
+
+            <p class="switch">
+                Already have an account?
+                <a href="#" id="showLogin">Login</a>
+            </p>
+
+        </section>
+
+
+        <!-- Dashboard Section -->
+        <section id="dashboardSection" class="hidden">
+
+            <header class="dashboard-header">
+                <div>
+                    <h1>NoteAPI</h1>
+                    <p>Your personal dashboard</p>
+                </div>
+
+                <button id="logoutButton">Logout</button>
+            </header>
+
+            <div class="welcome">
+                <h2 id="welcomeName">Welcome!</h2>
+                <p>Manage your notes in one place.</p>
+            </div>
+
+            <div class="note-form">
+
+                <h2>Create a Note</h2>
+
+                <input
+                    type="text"
+                    id="noteTitle"
+                    placeholder="Enter note title"
+                >
+
+                <textarea
+                    id="noteContent"
+                    placeholder="Write your note..."
+                ></textarea>
+
+                <button id="saveNoteButton">Add Note</button>
+
+                <p id="noteMessage"></p>
+
+            </div>
+
+            <div class="notes-area">
+
+                <h2>My Notes</h2>
+
+                <div id="notesList"></div>
+
+            </div>
+
+        </section>
+
+    </div>
+
+    <script src="app.js"></script>
+
+</body>
+</html>

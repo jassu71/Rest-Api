@@ -1,6 +1,9 @@
 const express = require('express');
 const router = express.Router();
 
+// Import authentication middleware
+const authMiddleware = require('../middleware/authMiddleware');
+
 // Import controller functions
 const {
     getAllNotes,
@@ -9,6 +12,9 @@ const {
     updateNote,
     deleteNote
 } = require('../controllers/noteController');
+
+// Protect all Notes API routes
+router.use(authMiddleware);
 
 // GET: Get all notes
 router.get('/', getAllNotes);
