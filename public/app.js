@@ -1,44 +1,40 @@
+
 // ======================================
-// NOTEAPI - COMPLETE FRONTEND JAVASCRIPT
+// NOTEAPI - COMPLETE CRUD FRONTEND
 // ======================================
 
-
-// HTML Elements
 const loginSection = document.getElementById("loginSection");
 const signupSection = document.getElementById("signupSection");
 const dashboardSection = document.getElementById("dashboardSection");
 
+let editingNoteId = null;
 
 // ======================================
-// SWITCH BETWEEN LOGIN AND SIGNUP
+// SWITCH LOGIN / SIGNUP
 // ======================================
 
-document.getElementById("showSignup").addEventListener("click", function (e) {
+document.getElementById("showSignup").addEventListener("click", e => {
     e.preventDefault();
-
     loginSection.classList.add("hidden");
     signupSection.classList.remove("hidden");
 });
 
-document.getElementById("showLogin").addEventListener("click", function (e) {
+document.getElementById("showLogin").addEventListener("click", e => {
     e.preventDefault();
-
     signupSection.classList.add("hidden");
     loginSection.classList.remove("hidden");
 });
-
 
 // ======================================
 // SIGNUP
 // ======================================
 
-document.getElementById("signupForm").addEventListener("submit", async function (e) {
+document.getElementById("signupForm").addEventListener("submit", async e => {
     e.preventDefault();
 
     const name = document.getElementById("signupName").value.trim();
     const email = document.getElementById("signupEmail").value.trim();
     const password = document.getElementById("signupPassword").value;
-
     const message = document.getElementById("signupMessage");
 
     message.textContent = "Creating account...";
@@ -46,18 +42,11 @@ document.getElementById("signupForm").addEventListener("submit", async function 
     try {
         const response = await fetch("/api/auth/signup", {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                name,
-                email,
-                password
-            })
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, email, password })
         });
 
         const data = await response.json();
-
         message.textContent = data.message || "Signup completed.";
 
         if (response.ok) {
@@ -66,29 +55,24 @@ document.getElementById("signupForm").addEventListener("submit", async function 
             setTimeout(() => {
                 signupSection.classList.add("hidden");
                 loginSection.classList.remove("hidden");
-
                 document.getElementById("loginEmail").value = email;
                 message.textContent = "";
-            }, 1200);
+            }, 1000);
         }
-
     } catch (error) {
-        console.error("Signup error:", error);
         message.textContent = "Unable to connect to server.";
     }
 });
-
 
 // ======================================
 // LOGIN
 // ======================================
 
-document.getElementById("loginForm").addEventListener("submit", async function (e) {
+document.getElementById("loginForm").addEventListener("submit", async e => {
     e.preventDefault();
 
     const email = document.getElementById("loginEmail").value.trim();
     const password = document.getElementById("loginPassword").value;
-
     const message = document.getElementById("loginMessage");
 
     message.textContent = "Logging in...";
@@ -96,66 +80,57 @@ document.getElementById("loginForm").addEventListener("submit", async function (
     try {
         const response = await fetch("/api/auth/login", {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                email,
-                password
-            })
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password })
         });
 
         const data = await response.json();
 
-        if (response.ok) {
-
-            // Save JWT token
-            localStorage.setItem("token", data.token);
-
-            // Display dashboard
-            loginSection.classList.add("hidden");
-            signupSection.classList.add("hidden");
-            dashboardSection.classList.remove("hidden");
-
-            document.getElementById("welcomeName").textContent =
-                "Welcome, " + data.user.name;
-
-            message.textContent = "";
-
-            // Load user's notes
-            loadNotes();
-
-        } else {
+        if (!response.ok) {
             message.textContent = data.message || "Login failed.";
+            return;
         }
 
+        localStorage.setItem("token", data.token);
+
+        loginSection.classList.add("hidden");
+        signupSection.classList.add("hidden");
+        dashboardSection.classList.remove("hidden");
+
+        document.getElementById("welcomeName").textContent =
+            "Welcome, " + data.user.name;
+
+        message.textContent = "";
+        await loadNotes();
+
     } catch (error) {
-        console.error("Login error:", error);
         message.textContent = "Unable to connect to server.";
     }
 });
 
-
 // ======================================
-// LOAD NOTES
+// LOAD NOTES - READ
 // ======================================
 
 async function loadNotes() {
-
     const token = localStorage.getItem("token");
     const notesList = document.getElementById("notesList");
 
     if (!token) return;
 
+    notesList.textContent = "Loading notes...";
+
     try {
         const response = await fetch("/api/notes", {
-            method: "GET",
-            headers: {
-                "Authorization": "Bearer " + token
-            }
+            headers: { Authorization: "Bearer " + token }
         });
 
         const result = await response.json();
+
+        if (response.status === 401 || response.status === 403) {
+            logout();
+            return;
+        }
 
         if (!response.ok) {
             notesList.textContent = result.message || "Unable to load notes.";
@@ -170,7 +145,6 @@ async function loadNotes() {
         }
 
         result.data.forEach(note => {
-
             const card = document.createElement("div");
             card.className = "note-card";
 
@@ -180,31 +154,39 @@ async function loadNotes() {
             const content = document.createElement("p");
             content.textContent = note.content;
 
-            card.appendChild(title);
-            card.appendChild(content);
+            const editButton = document.createElement("button");
+            editButton.textContent = "Edit";
+            editButton.type = "button";
+            editButton.addEventListener("click", () => startEdit(note));
 
+            const deleteButton = document.createElement("button");
+            deleteButton.textContent = "Delete";
+            deleteButton.type = "button";
+            deleteButton.addEventListener("click", () => deleteNote(note.id));
+
+            card.append(title, content, editButton, deleteButton);
             notesList.appendChild(card);
         });
 
     } catch (error) {
-        console.error("Load notes error:", error);
-        notesList.textContent = "Unable to load notes.";
+        console.error(error);
+        notesList.textContent = "Unable to connect to server.";
     }
 }
 
-
 // ======================================
-// ADD NOTE
+// CREATE / UPDATE NOTE
 // ======================================
 
-document.getElementById("saveNoteButton").addEventListener("click", async function (e) {
-
+document.getElementById("saveNoteButton").addEventListener("click", async e => {
     e.preventDefault();
 
-    const title = document.getElementById("noteTitle").value.trim();
-    const content = document.getElementById("noteContent").value.trim();
-
+    const titleInput = document.getElementById("noteTitle");
+    const contentInput = document.getElementById("noteContent");
     const message = document.getElementById("noteMessage");
+
+    const title = titleInput.value.trim();
+    const content = contentInput.value.trim();
     const token = localStorage.getItem("token");
 
     if (!token) {
@@ -217,49 +199,112 @@ document.getElementById("saveNoteButton").addEventListener("click", async functi
         return;
     }
 
-    message.textContent = "Saving note...";
+    const isEditing = editingNoteId !== null;
+    const url = isEditing
+        ? `/api/notes/${editingNoteId}`
+        : "/api/notes";
+
+    message.textContent = isEditing ? "Updating note..." : "Saving note...";
 
     try {
-        const response = await fetch("/api/notes", {
-            method: "POST",
+        const response = await fetch(url, {
+            method: isEditing ? "PUT" : "POST",
             headers: {
                 "Content-Type": "application/json",
-                "Authorization": "Bearer " + token
+                Authorization: "Bearer " + token
             },
-            body: JSON.stringify({
-                title,
-                content
-            })
+            body: JSON.stringify({ title, content })
         });
 
         const result = await response.json();
 
-        if (response.ok) {
-
-            message.textContent = "Note added successfully!";
-
-            document.getElementById("noteTitle").value = "";
-            document.getElementById("noteContent").value = "";
-
-            await loadNotes();
-
-        } else {
-            message.textContent = result.message || "Unable to save note.";
+        if (!response.ok) {
+            message.textContent = result.message || "Operation failed.";
+            return;
         }
 
+        message.textContent = isEditing
+            ? "Note updated successfully!"
+            : "Note created successfully!";
+
+        resetNoteForm();
+        await loadNotes();
+
     } catch (error) {
-        console.error("Add note error:", error);
+        console.error(error);
         message.textContent = "Unable to connect to server.";
     }
 });
 
+// ======================================
+// START EDIT
+// ======================================
+
+function startEdit(note) {
+    editingNoteId = note.id;
+
+    document.getElementById("noteTitle").value = note.title;
+    document.getElementById("noteContent").value = note.content;
+
+    document.getElementById("saveNoteButton").textContent = "Update Note";
+    document.getElementById("noteMessage").textContent =
+        "Editing note. Modify the fields and click Update Note.";
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// ======================================
+// DELETE NOTE
+// ======================================
+
+async function deleteNote(id) {
+    if (!confirm("Are you sure you want to delete this note?")) return;
+
+    const token = localStorage.getItem("token");
+
+    try {
+        const response = await fetch(`/api/notes/${id}`, {
+            method: "DELETE",
+            headers: { Authorization: "Bearer " + token }
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            alert(result.message || "Unable to delete note.");
+            return;
+        }
+
+        if (editingNoteId === id) resetNoteForm();
+
+        document.getElementById("noteMessage").textContent =
+            "Note deleted successfully.";
+
+        await loadNotes();
+
+    } catch (error) {
+        console.error(error);
+        alert("Unable to connect to server.");
+    }
+}
+
+// ======================================
+// RESET NOTE FORM
+// ======================================
+
+function resetNoteForm() {
+    editingNoteId = null;
+
+    document.getElementById("noteTitle").value = "";
+    document.getElementById("noteContent").value = "";
+    document.getElementById("saveNoteButton").textContent = "Save Note";
+}
 
 // ======================================
 // LOGOUT
 // ======================================
 
-document.getElementById("logoutButton").addEventListener("click", function () {
-
+function logout() {
     localStorage.removeItem("token");
 
     dashboardSection.classList.add("hidden");
@@ -267,21 +312,18 @@ document.getElementById("logoutButton").addEventListener("click", function () {
     loginSection.classList.remove("hidden");
 
     document.getElementById("loginForm").reset();
-});
+    document.getElementById("notesList").innerHTML = "";
+    resetNoteForm();
+}
 
+document.getElementById("logoutButton").addEventListener("click", logout);
 
 // ======================================
 // RESTORE SESSION
 // ======================================
 
-// If a token exists, show the dashboard.
-// The backend will verify the token when notes are loaded.
-
 async function restoreSession() {
-
-    const token = localStorage.getItem("token");
-
-    if (!token) return;
+    if (!localStorage.getItem("token")) return;
 
     loginSection.classList.add("hidden");
     signupSection.classList.add("hidden");
